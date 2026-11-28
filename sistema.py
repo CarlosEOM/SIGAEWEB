@@ -1,18 +1,6 @@
-"""Núcleo do SIGAE: regras de negócio sobre as estruturas feitas à mão.
-
-Índices (todos implementados em structures.py):
-  pacientes     AVL  id                       -> Paciente    (busca por ID)
-  por_chegada   AVL  (chegada, id)            -> Paciente    (ordem cronológica)
-  fila          Heap (risco, chegada, id)     -> Paciente    (próximo a ser chamado)
-  medicos       AVL  id                       -> Medico
-  por_crm       AVL  registro profissional    -> Medico      (impede CRM duplicado)
-  livres        Heap (concluídas, última_atribuição, id) -> só médicos Disponíveis
-  atendimentos  AVL  id                       -> Atendimento
-  concluidos    AVL  (fim, id)                -> Atendimento (histórico)
-"""
 import time
 
-from structures import AVL, HeapMin
+from structures import AVL, HashTable, HeapMin
 
 SIT_P = ("Aguardando", "Em atendimento", "Concluído", "Cancelado")
 SIT_M = ("Disponível", "Em atendimento", "Indisponível")
@@ -96,11 +84,11 @@ class _Cand:
 
 class SIGAE:
     def __init__(self):
-        self.pacientes = AVL()
+        self.pacientes = HashTable()
         self.por_chegada = AVL()
         self.fila = HeapMin(lambda p: (p.risco, p.chegada, p.id))
         self.medicos = AVL()
-        self.por_crm = AVL()
+        self.por_crm = HashTable()
         self.livres = HeapMin(lambda m: (m.concluidas, m.ultima_seq, m.id))
         self.atendimentos = AVL()
         self.concluidos = AVL()
@@ -333,7 +321,7 @@ class SIGAE:
                 "medicos_indisponiveis": self.cont_m[2],
                 "proximo": prox.json() if prox else None,
                 "ordem": [p.json() for p in self.ordem_chamada(10)],
-                "altura_pacientes": self.pacientes.altura(),
+                "hash_pacientes": self.pacientes.estatisticas(),
                 "altura_chegada": self.por_chegada.altura(),
                 "altura_medicos": self.medicos.altura()}
 
@@ -349,7 +337,7 @@ class SIGAE:
         if len(self.pacientes) != len(self.por_chegada):
             e.append("índices de paciente com tamanhos diferentes")
         cp = [0, 0, 0, 0]
-        for _, p in self.pacientes.em_ordem():
+        for _, p in self.pacientes.itens():
             cp[SIT_P.index(p.situacao)] += 1
             if (p.situacao == "Aguardando") != (p.hpos >= 0):
                 e.append("paciente %s: fila inconsistente" % p.id)

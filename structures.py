@@ -1,12 +1,3 @@
-"""Estruturas de dados do SIGAE, implementadas do zero.
-
-Nenhum import: sem heapq, bisect, collections, dict como índice, etc.
-- AVL: árvore binária de busca auto-balanceada (chave -> valor).
-- HeapMin: heap binário de mínimo sobre vetor, com posição guardada no próprio
-  objeto (atributo `hpos`), o que permite remover/atualizar qualquer item em O(log n).
-"""
-
-
 # ----------------------------------------------------------------- AVL
 class _No:
     __slots__ = ("chave", "valor", "esq", "dir", "h")
@@ -162,6 +153,136 @@ class AVL:
             ant, cont = k, cont + 1
         if cont != self.tamanho:
             erros.append("tamanho divergente")
+        return erros
+
+
+# ---------------------------------------------------------------- Hash
+class _Elo:
+    __slots__ = ("chave", "valor", "prox")
+
+    def __init__(self, chave, valor, prox):
+        self.chave, self.valor, self.prox = chave, valor, prox
+
+
+def hash_chave(chave):
+    """Função de hash padrão: texto (djb2) ou inteiro -> inteiro de 32 bits bem espalhado."""
+    if isinstance(chave, str):
+        h = 5381
+        for c in chave:
+            h = (h * 33 + ord(c)) & 0xFFFFFFFF
+    elif isinstance(chave, int):
+        h = chave & 0xFFFFFFFF
+    else:
+        raise TypeError("tipo de chave sem função de hash")
+    h = (h * 2654435761) & 0xFFFFFFFF         # hash multiplicativo (constante de Knuth)
+    return h ^ (h >> 15)                       # leva os bits altos para os baixos
+
+
+class HashTable:
+    """Tabela hash com encadeamento separado e redimensionamento automático.
+
+    - Colisões: lista encadeada em cada posição (balde).
+    - Fator de carga máximo 0,75; ao exceder, a capacidade vai para 2c+1 e todas as
+      chaves são reinseridas (O(n), mas O(1) amortizado por inserção).
+    - inserir/buscar/remover: O(1) em média; O(n) no pior caso (todas as chaves no mesmo balde).
+    """
+    CARGA_MAX = 0.75
+
+    def __init__(self, funcao=hash_chave, capacidade=17):
+        self.funcao = funcao
+        self.baldes = [None] * capacidade
+        self.tamanho = 0
+        self.redimensionamentos = 0
+
+    def __len__(self):
+        return self.tamanho
+
+    def inserir(self, chave, valor):
+        """True se a chave é nova; False se apenas substituiu o valor."""
+        i = self.funcao(chave) % len(self.baldes)
+        e = self.baldes[i]
+        while e:
+            if e.chave == chave:
+                e.valor = valor
+                return False
+            e = e.prox
+        self.baldes[i] = _Elo(chave, valor, self.baldes[i])
+        self.tamanho += 1
+        if self.tamanho > self.CARGA_MAX * len(self.baldes):
+            self._redimensiona()
+        return True
+
+    def buscar(self, chave):
+        e = self.baldes[self.funcao(chave) % len(self.baldes)]
+        while e:
+            if e.chave == chave:
+                return e.valor
+            e = e.prox
+        return None
+
+    def remover(self, chave):
+        i = self.funcao(chave) % len(self.baldes)
+        e, ant = self.baldes[i], None
+        while e:
+            if e.chave == chave:
+                if ant:
+                    ant.prox = e.prox
+                else:
+                    self.baldes[i] = e.prox
+                self.tamanho -= 1
+                return True
+            ant, e = e, e.prox
+        return False
+
+    def _redimensiona(self):
+        novos = [None] * (2 * len(self.baldes) + 1)
+        for cabeca in self.baldes:
+            e = cabeca
+            while e:
+                prox = e.prox
+                i = self.funcao(e.chave) % len(novos)
+                e.prox, novos[i] = novos[i], e
+                e = prox
+        self.baldes = novos
+        self.redimensionamentos += 1
+
+    def itens(self):
+        """Gera (chave, valor) em ordem arbitrária. O(capacidade + n)."""
+        for cabeca in self.baldes:
+            e = cabeca
+            while e:
+                yield e.chave, e.valor
+                e = e.prox
+
+    def estatisticas(self):
+        maior = 0
+        for cabeca in self.baldes:
+            n, e = 0, cabeca
+            while e:
+                n, e = n + 1, e.prox
+            if n > maior:
+                maior = n
+        return {"capacidade": len(self.baldes), "tamanho": self.tamanho,
+                "fator_carga": round(self.tamanho / len(self.baldes), 2),
+                "maior_cadeia": maior, "redimensionamentos": self.redimensionamentos}
+
+    def valida(self):
+        erros, cont = [], 0
+        for i, cabeca in enumerate(self.baldes):
+            e, vistas = cabeca, []
+            while e:
+                cont += 1
+                if self.funcao(e.chave) % len(self.baldes) != i:
+                    erros.append("chave no balde errado")
+                for k in vistas:
+                    if k == e.chave:
+                        erros.append("chave duplicada")
+                vistas.append(e.chave)
+                e = e.prox
+        if cont != self.tamanho:
+            erros.append("tamanho divergente")
+        if self.tamanho > self.CARGA_MAX * len(self.baldes):
+            erros.append("fator de carga acima do limite")
         return erros
 
 

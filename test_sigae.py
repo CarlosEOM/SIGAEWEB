@@ -1,11 +1,7 @@
-"""Testes do SIGAE (seção 7 do enunciado). Execute: python test_sigae.py
-Para guardar como evidência:  python test_sigae.py > evidencias_testes.txt
-Sem unittest/random: asserts simples e gerador pseudoaleatório próprio (LCG), reprodutível.
-"""
 import time
 
 from sistema import SIGAE, ErroSistema
-from structures import AVL
+from structures import AVL, HashTable
 
 
 def ok(cond, texto):
@@ -202,9 +198,49 @@ def t7_casos_adversos():
     ok(cont == N, "%d chamadas em ordem não decrescente de (risco, chegada, ID); %.2fs" % (cont, time.time() - t))
 
 
+def t8_tabela_hash():
+    print("Teste 8 - tabela hash: redimensionamento, texto e colisões")
+    h = HashTable()
+    cap0 = len(h.baldes)
+    N = 5000
+    for i in range(1, N + 1):
+        h.inserir(1000 + i, i)
+    st = h.estatisticas()
+    ok(len(h) == N and h.valida() == [], "%d chaves inseridas; tabela válida" % N)
+    ok(st["redimensionamentos"] > 0 and st["fator_carga"] <= 0.75,
+       "redimensionou %d vezes (capacidade %d -> %d, fator de carga %.2f)"
+       % (st["redimensionamentos"], cap0, st["capacidade"], st["fator_carga"]))
+    ok(all(h.buscar(1000 + i) == i for i in range(1, N + 1)), "nenhuma chave perdida após os redimensionamentos")
+    ok(h.inserir(1001, 99) is False and len(h) == N and h.buscar(1001) == 99, "chave repetida substitui o valor, sem duplicar")
+    for i in range(1, N + 1, 2):
+        h.remover(1000 + i)
+    ok(len(h) == N // 2 and h.buscar(1001) is None and h.buscar(1002) == 2 and h.valida() == [],
+       "remoção de metade das chaves mantém a tabela válida")
+    t = HashTable()
+    for i in range(2000):
+        t.inserir("CRM-%04d" % i, i)
+    ok(all(t.buscar("CRM-%04d" % i) == i for i in range(2000)) and t.buscar("CRM-9999") is None and t.valida() == [],
+       "chaves de texto (registro profissional) funcionam")
+
+    ruim, bom = HashTable(funcao=lambda k: k // 1000), HashTable()     # ruim: ignora os 3 últimos dígitos
+    for i in range(N):
+        ruim.inserir(1001 + i, i)
+        bom.inserir(1001 + i, i)
+    tempos = []
+    for tab in (ruim, bom):
+        t0 = time.time()
+        certo = all(tab.buscar(1001 + i) == i for i in range(N))
+        tempos.append(time.time() - t0)
+        assert certo, "busca incorreta"
+    cr, cb = ruim.estatisticas()["maior_cadeia"], bom.estatisticas()["maior_cadeia"]
+    ok(cr > 100 and cb <= 20,
+       "IDs sequenciais: função ruim -> maior cadeia %d (%.3fs); função adotada -> %d (%.3fs)" % (cr, tempos[0], cb, tempos[1]))
+    ok(True, "mesmo com colisões em massa os resultados continuam corretos (só o custo muda: O(n) no pior caso)")
+
+
 if __name__ == "__main__":
     for teste in (t1_ordem_de_chamada, t2_empates_de_medicos, t3_distribuicao_de_carga,
                   t4_sem_medico_disponivel, t5_cancelar_desfazer_reclassificar,
-                  t6_estresse_com_invariantes, t7_casos_adversos):
+                  t6_estresse_com_invariantes, t7_casos_adversos, t8_tabela_hash):
         teste()
     print("\nTODOS OS TESTES PASSARAM")
