@@ -3,179 +3,191 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SIGAE Saúde</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;font-family:system-ui,"Segoe UI",sans-serif;background:#eef3f8;color:#1b2a3a;display:flex;min-height:100vh}
-nav{width:210px;background:#12263f;color:#cfe0f3;padding:18px 0;flex-shrink:0}
-nav h1{font-size:18px;margin:0 18px 18px;color:#fff}
-nav a{display:block;padding:11px 18px;cursor:pointer;border-left:4px solid transparent}
-nav a.on{background:#1f3d63;color:#fff;border-left-color:#4a9be8}
-main{flex:1;padding:22px;min-width:0}
-h2{margin-top:0}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
-.card,.box{background:#fff;border-radius:12px;padding:14px;box-shadow:0 1px 4px #0001;margin-bottom:14px}
-.cards .card{margin:0}.card b{display:block;font-size:28px}.card span{font-size:13px;color:#5a6b7d}
-table{width:100%;border-collapse:collapse;font-size:14px}
-th,td{text-align:left;padding:8px 6px;border-bottom:1px solid #e3eaf2}
-th{font-size:12px;text-transform:uppercase;color:#5a6b7d}
-button{background:#2f7fd1;color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer}
-button.sec{background:#e3eaf2;color:#1b2a3a}button.red{background:#c0392b}
-input,select{padding:8px;border:1px solid #c8d4e0;border-radius:8px}
-.b{padding:2px 9px;border-radius:10px;font-size:12px}
-#msg{margin-bottom:12px;padding:10px 14px;border-radius:8px;display:none}
-#msg.ok{display:block;background:#d9f2e3}#msg.er{display:block;background:#fadbd8}
-@media(max-width:700px){body{flex-direction:column}nav{width:100%}}
-</style>
+<title>SIGAE Saúde — Universidade de Vassouras</title>
+<link rel="stylesheet" href="/assets/style.css">
+
 </head>
 <body>
 <nav>
-  <h1>SIGAE Saúde</h1>
+  <div class="logo"><img src="/assets/logo-sigae.svg" alt="SIGAE Saúde"><small>Gestão de atendimentos</small></div>
+  <small class="t">Menu principal</small>
   <a data-t="geral" class="on">Visão geral</a>
-  <a data-t="pacientes">Pacientes / Triagem</a>
+  <a data-t="cadastros">Novos cadastros</a>
+  <a data-t="triagem">Triagem</a>
   <a data-t="medicos">Médicos clínicos</a>
   <a data-t="atend">Atendimentos</a>
   <a data-t="hist">Histórico</a>
 </nav>
+
+<div class="conteudo">
+<header>
+  <div class="marca"><img src="/assets/logo-vassouras.png" alt="Universidade de Vassouras"><small>Campus Maricá</small></div>
+  <div style="text-align:right"><b>Unidade de Pronto Atendimento</b><small>Centro de gestão de pacientes · simulação acadêmica</small></div>
+</header>
 <main>
 <div id="msg"></div>
+<div class="crumb" id="crumb"></div>
+<h1 id="titulo"></h1>
+<p class="sub" id="sub"></p>
+<div class="cards" id="cards"></div>
 
 <section id="geral">
-  <h2>Visão geral</h2>
-  <div class="cards" id="cards"></div>
-  <div class="box">
-    <button onclick="chamar(1)">Chamar próximo</button>
-    <input id="qtd" type="number" min="1" max="50" value="3" style="width:70px">
-    <button onclick="chamar(+$('#qtd').value)">Chamar vários</button>
-    <button class="sec" onclick="acao('POST','demo')">Carregar dados de demonstração</button>
+  <div class="duas">
+    <div class="box"><h3>Próximos a serem chamados</h3><p>Risco primeiro; empate: menor horário de chegada, depois menor ID.</p>
+      <div class="scroll"><table id="ordemG"></table></div></div>
+    <div class="box"><h3>Ações rápidas</h3><p>Chama o paciente prioritário para o médico menos carregado.</p>
+      <button class="full" style="margin-top:0" onclick="chamar(1)">Chamar próximo paciente</button>
+      <button class="sec full" onclick="acao('POST','demo')">Carregar dados de demonstração</button>
+      <p style="margin-top:14px" id="alturas"></p></div>
   </div>
-  <div class="box"><h3>Ordem de chamada (próximos 10)</h3><table id="ordem"></table></div>
-  <div class="box"><small id="alturas"></small></div>
 </section>
 
-<section id="pacientes" hidden>
-  <h2>Pacientes e triagem</h2>
-  <form class="box" onsubmit="cadPac(event)">
-    <input id="pn" placeholder="Nome (fictício)" required>
-    <select id="pr">
-      <option value="1">1 — Emergência</option><option value="2">2 — Muito urgente</option>
-      <option value="3" selected>3 — Urgente</option><option value="4">4 — Pouco urgente</option>
-      <option value="5">5 — Não urgente</option>
-    </select>
-    <input id="pc" type="datetime-local" step="1" title="Chegada (opcional; vazio = agora)">
-    <button>Cadastrar</button>
-  </form>
-  <div class="box">
-    <input id="bid" type="number" placeholder="Buscar por ID"> <button onclick="buscar()">Buscar</button>
-    <span id="bres"></span>
+<section id="cadastros" hidden>
+  <div class="duas">
+    <div class="box"><h3>Pacientes cadastrados</h3><p>Em ordem cronológica de chegada.</p>
+      <div class="barra inline" style="margin-bottom:10px"><input id="bid" type="number" placeholder="Buscar por ID" style="width:160px">
+        <button class="sec" onclick="buscar()">Buscar</button><span id="bres"></span></div>
+      <div class="scroll"><table id="tpac"></table></div></div>
+    <form class="box" onsubmit="cadPac(event)"><h3>Cadastrar paciente</h3><p>Use apenas dados fictícios.</p>
+      <label>Nome completo</label><input id="pn" placeholder="Ex.: Maria Souza" required>
+      <label>Classificação de risco</label>
+      <select id="pr"><option value="1">1 — Emergência</option><option value="2">2 — Muito urgente</option>
+        <option value="3" selected>3 — Urgente</option><option value="4">4 — Pouco urgente</option><option value="5">5 — Não urgente</option></select>
+      <label>Horário de chegada (opcional)</label><input id="pc" type="datetime-local" step="1">
+      <button class="full">+ Cadastrar paciente</button></form>
   </div>
-  <div class="box"><table id="tpac"></table></div>
+</section>
+
+<section id="triagem" hidden>
+  <div class="duas">
+    <div class="box"><h3>Fila em ordem de chamada</h3><p>Reclassifique ou cancele; a fila se reorganiza sozinha (primeiros 10).</p>
+      <div class="scroll"><table id="ordemT"></table></div></div>
+    <div class="box"><h3>Chamar pacientes</h3><p>Cada chamada escolhe o médico disponível com menos consultas concluídas.</p>
+      <button class="full" style="margin-top:0" onclick="chamar(1)">Chamar próximo</button>
+      <label>Chamar vários de uma vez</label>
+      <div class="barra inline"><input id="qtd" type="number" min="1" max="50" value="3" style="width:90px">
+        <button class="sec" onclick="chamar(+$('#qtd').value)">Chamar</button></div></div>
+  </div>
 </section>
 
 <section id="medicos" hidden>
-  <h2>Médicos clínicos</h2>
-  <form class="box" onsubmit="cadMed(event)">
-    <input id="mn" placeholder="Nome completo (fictício)" required>
-    <input id="mc" placeholder="Registro profissional (fictício)" required>
-    <button>Cadastrar médico</button>
-  </form>
-  <div class="box"><table id="tmed"></table></div>
+  <div class="duas">
+    <div class="box"><h3>Corpo clínico</h3><p>Disponibilidade só muda quando o médico não está em atendimento.</p>
+      <div class="scroll"><table id="tmed"></table></div></div>
+    <form class="box" onsubmit="cadMed(event)"><h3>Cadastrar médico</h3><p>Identificação fictícia, sem finalidade clínica.</p>
+      <label>Nome completo</label><input id="mn" placeholder="Ex.: Dra. Maria Souza" required>
+      <label>Registro profissional (fictício)</label><input id="mc" placeholder="Ex.: CRM-0123" required>
+      <button class="full">+ Cadastrar médico clínico</button></form>
+  </div>
 </section>
 
 <section id="atend" hidden>
-  <h2>Atendimentos</h2>
-  <div class="box"><table id="tat"></table></div>
+  <div class="box"><div class="scroll"><table id="tat"></table></div></div>
 </section>
 
 <section id="hist" hidden>
-  <h2>Histórico e consultas</h2>
-  <div class="box"><h3>Concluídos por médico</h3><table id="hmed"></table></div>
-  <div class="box"><h3>Atendimentos concluídos</h3><table id="hcon"></table></div>
+  <div class="duas">
+    <div class="box"><h3>Atendimentos concluídos</h3><p>Em ordem de conclusão.</p><div class="scroll"><table id="hcon"></table></div></div>
+    <div class="box"><h3>Consultas por médico</h3><p>Contam somente consultas concluídas.</p><div class="scroll"><table id="hmed"></table></div></div>
+  </div>
 </section>
 </main>
+</div>
 
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const COR = {"Aguardando":"#fdebc8","Em atendimento":"#cfe3fa","Concluído":"#d9f2e3","Cancelado":"#f3d6d3",
-             "Disponível":"#d9f2e3","Indisponível":"#e3e3e3","Em andamento":"#cfe3fa","Desfeito":"#e3e3e3"};
-const tag = s => `<span class="b" style="background:${COR[s] || "#eee"}">${esc(s)}</span>`;
-const th = (...c) => "<tr>" + c.map(x => "<th>" + x + "</th>").join("") + "</tr>";
-const td = (...c) => "<tr>" + c.map(x => "<td>" + x + "</td>").join("") + "</tr>";
+const COR = {"Aguardando":["#fef3c7","#92400e"],"Em atendimento":["#dbeafe","#1e40af"],"Concluído":["#dcfce7","#166534"],
+  "Cancelado":["#fee2e2","#991b1b"],"Disponível":["#dcfce7","#166534"],"Indisponível":["#e5e7eb","#374151"],
+  "Em andamento":["#dbeafe","#1e40af"],"Desfeito":["#e5e7eb","#374151"]};
+const tag = s => { const c = COR[s] || ["#eee","#333"]; return `<span class="tag" style="background:${c[0]};color:${c[1]}">${esc(s)}</span>`; };
+const tabela = (cab, linhas) => "<tr>" + cab.map(c => "<th>" + c + "</th>").join("") + "</tr>" +
+  (linhas.length ? linhas.map(l => "<tr>" + l.map(c => "<td>" + c + "</td>").join("") + "</tr>").join("")
+                 : `<tr><td class="vazio" colspan="${cab.length}">Nada por aqui ainda.</td></tr>`);
+const card = (t, v, r) => `<div class="card"><small>${t}</small><b>${v}</b><i>${r}</i></div>`;
+
+const TELAS = {
+  geral:["Painel","Visão geral","Resumo do atendimento em tempo real."],
+  cadastros:["Cadastros","Novos cadastros","Registre pacientes e consulte por ID ou por ordem de chegada."],
+  triagem:["Triagem","Triagem e fila","Classificação de risco e chamada de pacientes."],
+  medicos:["Gestão médica","Médicos clínicos","Cadastro profissional e distribuição equilibrada das consultas."],
+  atend:["Atendimentos","Atendimentos","Vínculos paciente–médico, conclusão, cancelamento e desfazimento de chamada."],
+  hist:["Histórico","Histórico e consultas","Concluídos e quantidade de consultas por médico."]};
+let tela = "geral";
 
 function msg(t, ok){ const m = $("#msg"); m.textContent = t; m.className = ok ? "ok" : "er"; }
-
 async function api(metodo, url, corpo){
   const r = await fetch("/api/" + url, {method: metodo, headers: {"Content-Type": "application/json"},
-                                        body: corpo ? JSON.stringify(corpo) : undefined});
+    body: corpo ? JSON.stringify(corpo) : undefined});
   const j = await r.json();
   if(!r.ok) throw new Error(j.erro);
   return j;
 }
 async function acao(metodo, url, corpo, confirmacao){
-  if(confirmacao && !confirm(confirmacao)) return;
-  try { const j = await api(metodo, url, corpo); msg(j.motivo || "Operação realizada.", true); await render(); }
-  catch(e){ msg(e.message, false); }
+  if(confirmacao && !confirm(confirmacao)) return false;
+  try { const j = await api(metodo, url, corpo); msg(j.motivo || "Operação realizada.", true); await render(); return true; }
+  catch(e){ msg(e.message, false); return false; }
 }
 const chamar = n => acao("POST", "chamar", {quantidade: n});
-
-async function cadPac(e){
-  e.preventDefault();
-  await acao("POST", "pacientes", {nome: $("#pn").value, risco: $("#pr").value, chegada: $("#pc").value});
-  $("#pn").value = ""; $("#pc").value = "";
-}
-async function cadMed(e){
-  e.preventDefault();
-  await acao("POST", "medicos", {nome: $("#mn").value, crm: $("#mc").value});
-  $("#mn").value = ""; $("#mc").value = "";
-}
+async function cadPac(e){ e.preventDefault();
+  if(await acao("POST","pacientes",{nome:$("#pn").value,risco:$("#pr").value,chegada:$("#pc").value})){ $("#pn").value=""; $("#pc").value=""; } }
+async function cadMed(e){ e.preventDefault();
+  if(await acao("POST","medicos",{nome:$("#mn").value,crm:$("#mc").value})){ $("#mn").value=""; $("#mc").value=""; } }
 async function buscar(){
-  try { const p = await api("GET", "pacientes/" + $("#bid").value);
-    $("#bres").textContent = ` #${p.id} ${p.nome} — risco ${p.risco} (${p.nivel}) — ${p.situacao} — chegada ${p.chegada}`; }
-  catch(e){ $("#bres").textContent = " " + e.message; }
-}
+  try { const p = await api("GET","pacientes/" + $("#bid").value);
+    $("#bres").textContent = `#${p.id} ${p.nome} — risco ${p.risco} (${p.nivel}) — ${p.situacao}`; }
+  catch(e){ $("#bres").textContent = e.message; } }
+
+const reclass = x => x.situacao !== "Aguardando" ? "" :
+  `<select onchange="acao('POST','pacientes/${x.id}/reclassificar',{risco:+this.value})">` +
+  [1,2,3,4,5].map(n => `<option ${n == x.risco ? "selected" : ""}>${n}</option>`).join("") + "</select>";
+const cancelar = x => (x.situacao === "Aguardando" || x.situacao === "Em atendimento")
+  ? `<button class="red" onclick="acao('POST','pacientes/${x.id}/cancelar',null,'Cancelar o paciente ${x.id}?')">Cancelar</button>` : "";
 
 async function render(){
   const [p, pac, med, at, h] = await Promise.all([api("GET","painel"), api("GET","pacientes"),
     api("GET","medicos"), api("GET","atendimentos"), api("GET","historico")]);
-  const card = (v, t) => `<div class="card"><b>${v}</b><span>${t}</span></div>`;
-  $("#cards").innerHTML = card(p.aguardando,"Aguardando") + card(p.em_atendimento,"Em atendimento") +
-    card(p.concluidos,"Concluídos") + card(p.cancelados,"Cancelados") +
-    card(p.medicos_disponiveis,"Médicos disponíveis") + card(p.medicos_ocupados,"Médicos ocupados") +
-    card(p.medicos_indisponiveis,"Médicos indisponíveis");
-  $("#ordem").innerHTML = th("#","ID","Paciente","Risco","Chegada") +
-    p.ordem.map((x, i) => td(i + 1, x.id, esc(x.nome), x.risco + " — " + esc(x.nivel), x.chegada)).join("");
-  $("#alturas").textContent = `Altura das AVL — pacientes: ${p.altura_pacientes}, chegada: ${p.altura_chegada}, médicos: ${p.altura_medicos}`;
+  const [crumb, titulo, sub] = TELAS[tela];
+  $("#crumb").textContent = "Painel / " + crumb; $("#titulo").textContent = titulo; $("#sub").textContent = sub;
+  const totalConc = med.reduce((s, m) => s + m.concluidas, 0);
+  $("#cards").innerHTML = tela === "medicos"
+    ? card("Médicos cadastrados", p.medicos_total, "no corpo clínico") + card("Disponíveis", p.medicos_disponiveis, "aptos a receber") +
+      card("Em atendimento", p.medicos_ocupados, "ocupados agora") + card("Consultas concluídas", totalConc, "somadas")
+    : card("Aguardando", p.aguardando, "na fila") + card("Em atendimento", p.em_atendimento, "consultas em andamento") +
+      card("Concluídos", p.concluidos, "pacientes atendidos") + card("Médicos disponíveis", p.medicos_disponiveis, `de ${p.medicos_total} cadastrados`);
 
-  $("#tpac").innerHTML = th("ID","Paciente","Chegada","Risco","Situação","Ações") + pac.map(x => td(x.id, esc(x.nome),
-    x.chegada, x.risco + " — " + esc(x.nivel), tag(x.situacao),
-    (x.situacao === "Aguardando"
-      ? `<select onchange="acao('POST','pacientes/${x.id}/reclassificar',{risco:+this.value})">` +
-        [1,2,3,4,5].map(n => `<option ${n == x.risco ? "selected" : ""}>${n}</option>`).join("") + "</select> " : "") +
-    (x.situacao === "Aguardando" || x.situacao === "Em atendimento"
-      ? `<button class="red" onclick="acao('POST','pacientes/${x.id}/cancelar',null,'Cancelar o paciente ${x.id}?')">Cancelar</button>` : ""))).join("");
+  const linhaOrdem = (x, i) => [i + 1, x.id, esc(x.nome), x.risco + " — " + esc(x.nivel), x.chegada];
+  $("#ordemG").innerHTML = tabela(["#","ID","Paciente","Risco","Chegada"], p.ordem.map(linhaOrdem));
+  $("#ordemT").innerHTML = tabela(["#","ID","Paciente","Risco","Chegada","Ações"],
+    p.ordem.map((x, i) => [...linhaOrdem(x, i), `<div class="acoes">${reclass(x)}${cancelar(x)}</div>`]));
+  const hp = p.hash_pacientes;
+  $("#alturas").textContent = `Hash de pacientes — capacidade ${hp.capacidade}, fator de carga ${hp.fator_carga}, maior cadeia ${hp.maior_cadeia} · AVL — altura chegada: ${p.altura_chegada}, médicos: ${p.altura_medicos}`;
 
-  $("#tmed").innerHTML = th("ID","Médico / Registro","Consultas concluídas","Situação","Última atribuição","Ação") +
-    med.map(x => td(x.id, esc(x.nome) + "<br><small>" + esc(x.crm) + "</small>", x.concluidas, tag(x.situacao),
-      x.ultima_hora || "—", x.situacao === "Em atendimento" ? "" :
-      `<button class="sec" onclick="acao('POST','medicos/${x.id}/disponibilidade',{situacao:'${x.situacao === "Disponível" ? "Indisponível" : "Disponível"}'})">
-       Tornar ${x.situacao === "Disponível" ? "indisponível" : "disponível"}</button>`)).join("");
+  $("#tpac").innerHTML = tabela(["ID","Paciente","Chegada","Risco","Situação","Ações"], pac.map(x =>
+    [x.id, esc(x.nome), x.chegada, x.risco + " — " + esc(x.nivel), tag(x.situacao), `<div class="acoes">${reclass(x)}${cancelar(x)}</div>`]));
 
-  $("#tat").innerHTML = th("ID","Paciente","Médico","Início","Fim","Situação","Ações") + at.map(x => td(x.id,
-    x.paciente_id + " " + esc(x.paciente), x.medico_id + " " + esc(x.medico), x.inicio, x.fim || "—", tag(x.situacao),
-    x.situacao === "Em andamento"
-      ? `<button onclick="acao('POST','atendimentos/${x.id}/concluir')">Concluir</button>
-         <button class="sec" onclick="acao('POST','atendimentos/${x.id}/desfazer',null,'Desfazer a chamada? O paciente volta à fila.')">Desfazer chamada</button>
-         <button class="red" onclick="acao('POST','pacientes/${x.paciente_id}/cancelar',null,'Cancelar o paciente?')">Cancelar</button>` : "")).join("");
+  $("#tmed").innerHTML = tabela(["ID","Profissional / Registro","Consultas","Situação","Última atribuição","Ação"], med.map(x =>
+    [x.id, `<b>${esc(x.nome)}</b><br><small>${esc(x.crm)}</small>`, x.concluidas, tag(x.situacao), x.ultima_hora || "—",
+     x.situacao === "Em atendimento" ? "" :
+     `<button class="sec" onclick="acao('POST','medicos/${x.id}/disponibilidade',{situacao:'${x.situacao === "Disponível" ? "Indisponível" : "Disponível"}'})">${x.situacao === "Disponível" ? "Indisponibilizar" : "Disponibilizar"}</button>`]));
 
-  $("#hmed").innerHTML = th("ID","Médico","Concluídas") + h.por_medico.map(x => td(x.id, esc(x.nome), x.concluidas)).join("");
-  $("#hcon").innerHTML = th("Atend.","Paciente","Médico","Início","Fim") +
-    h.concluidos.map(x => td(x.id, esc(x.paciente), esc(x.medico), x.inicio, x.fim)).join("");
+  $("#tat").innerHTML = tabela(["ID","Paciente","Médico","Início","Fim","Situação","Ações"], at.map(x =>
+    [x.id, x.paciente_id + " · " + esc(x.paciente), x.medico_id + " · " + esc(x.medico), x.inicio, x.fim || "—", tag(x.situacao),
+     x.situacao !== "Em andamento" ? "" : `<div class="acoes">
+       <button onclick="acao('POST','atendimentos/${x.id}/concluir')">Concluir</button>
+       <button class="sec" onclick="acao('POST','atendimentos/${x.id}/desfazer',null,'Desfazer a chamada? O paciente volta à fila.')">Desfazer chamada</button>
+       <button class="red" onclick="acao('POST','pacientes/${x.paciente_id}/cancelar',null,'Cancelar o paciente ${x.paciente_id}?')">Cancelar</button></div>`]));
+
+  $("#hcon").innerHTML = tabela(["Atend.","Paciente","Médico","Início","Fim"], h.concluidos.map(x =>
+    [x.id, esc(x.paciente), esc(x.medico), x.inicio, x.fim]));
+  $("#hmed").innerHTML = tabela(["ID","Médico","Concluídas"], h.por_medico.map(x => [x.id, esc(x.nome), x.concluidas]));
 }
 
 document.querySelectorAll("nav a").forEach(a => a.onclick = () => {
+  tela = a.dataset.t;
   document.querySelectorAll("nav a").forEach(x => x.classList.toggle("on", x === a));
-  document.querySelectorAll("main section").forEach(s => s.hidden = s.id !== a.dataset.t);
+  document.querySelectorAll("main section").forEach(s => s.hidden = s.id !== tela);
+  $("#msg").className = ""; render().catch(e => msg(e.message, false));
 });
 render().catch(e => msg(e.message, false));
 </script>
