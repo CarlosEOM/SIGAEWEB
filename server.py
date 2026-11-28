@@ -1,9 +1,5 @@
-"""Servidor do SIGAE WEB. Execute: python server.py  ->  http://127.0.0.1:8000
+""" Execução: python server.py  ->  http://127.0.0.1:8000 """
 
-Usa apenas a biblioteca padrão do Python para falar HTTP (http.server) e JSON.
-Toda a lógica e todas as estruturas de dados estão em sistema.py / structures.py.
-O servidor atende uma requisição por vez, então as operações são naturalmente serializadas.
-"""
 import json
 import os
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -12,6 +8,7 @@ from sistema import SIGAE, SIT_P, ErroSistema, converter_hora, popular_demo
 
 S = SIGAE()
 PASTA = os.path.dirname(os.path.abspath(__file__))
+TIPOS = {".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png"}
 
 
 def _id(txt):
@@ -29,6 +26,15 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(dados)
 
+    def _estatico(self, partes):
+        caminho = os.path.abspath(os.path.join(PASTA, *partes))
+        raiz = os.path.join(PASTA, "assets") + os.sep
+        ext = os.path.splitext(caminho)[1].lower()
+        if not caminho.startswith(raiz) or ext not in TIPOS or not os.path.isfile(caminho):
+            return self._enviar(404, {"erro": "Não encontrado."})
+        with open(caminho, "rb") as f:
+            self._enviar(200, f.read(), TIPOS[ext])
+
     def _corpo(self):
         n = int(self.headers.get("Content-Length") or 0)
         if not n:
@@ -45,6 +51,10 @@ class Handler(BaseHTTPRequestHandler):
             if metodo == "GET" and not partes:
                 with open(os.path.join(PASTA, "index.html"), "rb") as f:
                     return self._enviar(200, f.read(), "text/html; charset=utf-8")
+                
+            if metodo == "GET" and partes[:1] == ["assets"]:
+                return self._estatico(partes)
+            
             if partes[:1] != ["api"]:
                 return self._enviar(404, {"erro": "Não encontrado."})
             self._enviar(200, self._rota(metodo, partes[1:], qs))
