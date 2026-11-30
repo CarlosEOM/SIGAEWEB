@@ -32,11 +32,11 @@ Teste 6 - 3000 operações aleatórias (reprodutíveis), invariantes após cada 
   ok - consultas concluídas batem com o histórico
   situação final: 183 aguardando, 4 em atendimento
 Teste 7 - casos adversos para as estruturas escolhidas
-  ok - AVL com 20000 chaves ordenadas: altura 15 (BST simples teria 20000); 0.08s
+  ok - AVL com 20000 chaves ordenadas: altura 15 (BST simples teria 20000); 0.09s
   ok - buscas corretas e árvore válida
   ok - remoção de metade das chaves mantém balanceamento
   ok - 5000 pacientes + 5000 reclassificações: estruturas consistentes
-  ok - 5000 chamadas em ordem não decrescente de (risco, chegada, ID); 0.14s
+  ok - 5000 chamadas em ordem não decrescente de (risco, chegada, ID); 0.20s
 Teste 8 - tabela hash: redimensionamento, texto e colisões
   ok - 5000 chaves inseridas; tabela válida
   ok - redimensionou 9 vezes (capacidade 17 -> 9215, fator de carga 0.54)
@@ -44,7 +44,17 @@ Teste 8 - tabela hash: redimensionamento, texto e colisões
   ok - chave repetida substitui o valor, sem duplicar
   ok - remoção de metade das chaves mantém a tabela válida
   ok - chaves de texto (registro profissional) funcionam
-  ok - IDs sequenciais: função ruim -> maior cadeia 1000 (0.048s); função adotada -> 5 (0.002s)
+  ok - IDs sequenciais: função ruim -> maior cadeia 1000 (0.056s); função adotada -> 5 (0.002s)
   ok - mesmo com colisões em massa os resultados continuam corretos (só o custo muda: O(n) no pior caso)
+Teste 9 - busca por nome (AVL por nome, prefixo, sem acento e sem diferenciar maiúsculas)
+  ok - percurso a partir de uma chave mínima devolve só as chaves >= mínimo, em ordem
+  ok - prefixo 'mar' em ordem alfabética; nomes repetidos desempatam pelo ID
+  ok - ignora acentos e maiúsculas
+  ok - acento no cadastro e espaços extras na busca
+  ok - sem resultado; só o início do nome é considerado
+  ok - busca vazia é recusada
+  ok - paciente cancelado continua consultável pelo nome
+  ok - limite de 50 resultados, com aviso de que há mais
+  ok - invariantes consistentes (índice de nomes incluído)
 
 TODOS OS TESTES PASSARAM

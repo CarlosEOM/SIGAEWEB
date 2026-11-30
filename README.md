@@ -31,6 +31,7 @@ Na tela inicial, o botão **Carregar dados de demonstração** preenche o sistem
 | Busca por ID | **Tabela hash** (encadeamento, redimensionamento) | ID | O(1) médio; O(n) no pior caso | Busca exata sem precisar de ordem. Descartadas: AVL (mais lenta no uso comum) e árvore simples (IDs sequenciais a degeneram) |
 | Organização por chegada | **Árvore AVL** | (chegada, ID) | O(log n); percurso em ordem O(n) | Inserção fora de ordem e listagem cronológica. Descartadas: lista ordenada (inserção O(n)) e heap (não percorre em ordem) |
 | Prioridade dos pacientes | **Heap de mínimo** | (risco, chegada, ID) | próximo em O(1); demais O(log n) | Cancelar e reclassificar em O(log n), pois cada item guarda sua posição. Descartadas: lista ordenada, fila simples e uma fila por risco |
+| Busca por nome | **Árvore AVL** | (nome sem acento e em minúsculas, ID) | O(log n + k) para k resultados | Busca por prefixo (digitar "mar" acha Maria e Marcos), em ordem alfabética, com o ID desempatando nomes repetidos. Descartada: hash (só acharia o nome completo e exato) |
 | Distribuição de médicos | **Heap de mínimo**, só com médicos disponíveis | (consultas concluídas, última atribuição, ID) | escolha em O(1); demais O(log n) | Médico ocupado ou indisponível não está no heap, então não pode ser escalado. Descartada: varrer a lista a cada chamada |
 
 Também usam essas estruturas: hash para o registro profissional (impede repetição) e AVL para médicos, atendimentos e histórico.
@@ -51,7 +52,7 @@ Também usam essas estruturas: hash para o registro profissional (impede repeti�
 | `sistema.py` | Regras de negócio e verificação de consistência |
 | `server.py` | API JSON e entrega da página (`http.server`, `json`) |
 | `index.html` | Interface web |
-| `test_sigae.py` | 8 testes: ordem de chamada, desempates, carga, cancelamento, 3.000 operações aleatórias e casos adversos |
+| `test_sigae.py` | 9 testes: ordem de chamada, desempates, carga, cancelamento, 3.000 operações aleatórias, casos adversos e busca por nome |
 | `evidencias_testes.txt` | Saída registrada dos testes |
 
 ## Limitações

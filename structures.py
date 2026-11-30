@@ -128,6 +128,23 @@ class AVL:
             yield n.chave, n.valor
             n = n.dir
 
+    def em_ordem_a_partir(self, minimo):
+        """Gera (chave, valor) das chaves >= minimo, em ordem. O(log n + k) para k itens lidos."""
+        pilha, n = [], self.raiz
+        while n:
+            if n.chave >= minimo:
+                pilha.append(n)
+                n = n.esq
+            else:
+                n = n.dir
+        while pilha:
+            n = pilha.pop()
+            yield n.chave, n.valor
+            n = n.dir
+            while n:
+                pilha.append(n)
+                n = n.esq
+
     def altura(self):
         return _h(self.raiz)
 

@@ -238,9 +238,37 @@ def t8_tabela_hash():
     ok(True, "mesmo com colisões em massa os resultados continuam corretos (só o custo muda: O(n) no pior caso)")
 
 
+def t9_busca_por_nome():
+    print("Teste 9 - busca por nome (AVL por nome, prefixo, sem acento e sem diferenciar maiúsculas)")
+    a = AVL()
+    for i in range(0, 100, 2):
+        a.inserir(i, i)
+    ok([k for k, _ in a.em_ordem_a_partir(51)][:2] == [52, 54] and len(list(a.em_ordem_a_partir(51))) == 24,
+       "percurso a partir de uma chave mínima devolve só as chaves >= mínimo, em ordem")
+    s = SIGAE()
+    for nome in ("Maria Silva", "Marcos Souza", "Marta Lima", "José Alves", "Ângela Reis", "maria silva", "Joana Prado"):
+        s.cadastrar_paciente(nome, 3, 1)
+    nomes = lambda txt: [p.nome for p in s.buscar_por_nome(txt)[0]]
+    ok(nomes("mar") == ["Marcos Souza", "Maria Silva", "maria silva", "Marta Lima"],
+       "prefixo 'mar' em ordem alfabética; nomes repetidos desempatam pelo ID")
+    ok(nomes("JOSE") == ["José Alves"] and nomes("josé") == ["José Alves"], "ignora acentos e maiúsculas")
+    ok(nomes("angela") == ["Ângela Reis"] and nomes("  maria   silva ") == ["Maria Silva", "maria silva"],
+       "acento no cadastro e espaços extras na busca")
+    ok(nomes("xyz") == [] and nomes("silva") == [], "sem resultado; só o início do nome é considerado")
+    ok(erra(s.buscar_por_nome, "   "), "busca vazia é recusada")
+    p = s.buscar_por_nome("joana")[0][0]
+    s.cancelar_paciente(p.id)
+    ok(nomes("joana") == ["Joana Prado"], "paciente cancelado continua consultável pelo nome")
+    for i in range(120):
+        s.cadastrar_paciente("Paciente %03d" % i, 5, i)
+    achados, truncado = s.buscar_por_nome("paciente")
+    ok(len(achados) == 50 and truncado, "limite de 50 resultados, com aviso de que há mais")
+    ok(s.verificar() == [], "invariantes consistentes (índice de nomes incluído)")
+
+
 if __name__ == "__main__":
     for teste in (t1_ordem_de_chamada, t2_empates_de_medicos, t3_distribuicao_de_carga,
                   t4_sem_medico_disponivel, t5_cancelar_desfazer_reclassificar,
-                  t6_estresse_com_invariantes, t7_casos_adversos, t8_tabela_hash):
+                  t6_estresse_com_invariantes, t7_casos_adversos, t8_tabela_hash, t9_busca_por_nome):
         teste()
     print("\nTODOS OS TESTES PASSARAM")

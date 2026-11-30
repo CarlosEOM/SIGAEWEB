@@ -80,6 +80,9 @@ class Handler(BaseHTTPRequestHandler):
                 return S.historico()
         else:
             b = self._corpo()
+            if p == ["pacientes", "busca-nome"]:
+                achados, truncado = S.buscar_por_nome(b.get("nome"))
+                return {"pacientes": [x.json() for x in achados], "truncado": truncado}
             if p == ["pacientes"]:
                 return S.cadastrar_paciente(b.get("nome"), b.get("risco"), converter_hora(b.get("chegada"))).json()
             if len(p) == 3 and p[0] == "pacientes" and p[2] == "reclassificar":

@@ -7,6 +7,16 @@ SIT_M = ("Disponível", "Em atendimento", "Indisponível")
 NIVEIS = ("Emergência", "Muito urgente", "Urgente", "Pouco urgente", "Não urgente")
 
 
+_COM_ACENTO = "áàâãäéèêëíìîïóòôõöúùûüçñ"
+_SEM_ACENTO = "aaaaaeeeeiiiiooooouuuucn"
+_TABELA = str.maketrans(_COM_ACENTO, _SEM_ACENTO)
+
+
+def normalizar(texto):
+    """Minúsculas, sem acentos e com espaços simples: base da busca por nome."""
+    return " ".join((texto or "").lower().translate(_TABELA).split())
+
+
 class ErroSistema(Exception):
     """Erro de validação/regra de negócio (mensagem exibida ao usuário)."""
 
@@ -86,6 +96,7 @@ class SIGAE:
     def __init__(self):
         self.pacientes = HashTable()
         self.por_chegada = AVL()
+        self.por_nome = AVL()
         self.fila = HeapMin(lambda p: (p.risco, p.chegada, p.id))
         self.medicos = AVL()
         self.por_crm = HashTable()
@@ -149,11 +160,25 @@ class SIGAE:
         self._set_p(p, "Aguardando")
         self.pacientes.inserir(p.id, p)
         self.por_chegada.inserir((p.chegada, p.id), p)
+        self.por_nome.inserir((normalizar(p.nome), p.id), p)
         self.fila.inserir(p)
         return p
 
     def buscar_paciente(self, pid):
         return self._paciente(pid)
+
+    def buscar_por_nome(self, texto, limite=50):
+        """Pacientes cujo nome COMEÇA com o texto (sem diferenciar maiúsculas e acentos),
+        em ordem alfabética. Nomes repetidos têm o ID como desempate. O(log n + k)."""
+        prefixo = normalizar(texto)
+        if not prefixo:
+            raise ErroSistema("Digite parte do nome para buscar.")
+        achados = []
+        for (nome, _), p in self.por_nome.em_ordem_a_partir((prefixo, 0)):
+            if not nome.startswith(prefixo) or len(achados) > limite:
+                break
+            achados.append(p)
+        return achados[:limite], len(achados) > limite
 
     def reclassificar(self, pid, risco):
         p = self._paciente(pid)
@@ -330,17 +355,19 @@ class SIGAE:
         """Confere TODAS as invariantes entre índices e estados. [] = consistente."""
         e = []
         for nome, est in (("pacientes", self.pacientes), ("por_chegada", self.por_chegada),
-                          ("medicos", self.medicos), ("por_crm", self.por_crm),
+                          ("medicos", self.medicos), ("por_crm", self.por_crm), ("por_nome", self.por_nome),
                           ("atendimentos", self.atendimentos), ("concluidos", self.concluidos),
                           ("fila", self.fila), ("livres", self.livres)):
             e += [nome + ": " + x for x in est.valida()]
-        if len(self.pacientes) != len(self.por_chegada):
+        if len(self.pacientes) != len(self.por_chegada) or len(self.pacientes) != len(self.por_nome):
             e.append("índices de paciente com tamanhos diferentes")
         cp = [0, 0, 0, 0]
         for _, p in self.pacientes.itens():
             cp[SIT_P.index(p.situacao)] += 1
             if (p.situacao == "Aguardando") != (p.hpos >= 0):
                 e.append("paciente %s: fila inconsistente" % p.id)
+            if self.por_nome.buscar((normalizar(p.nome), p.id)) is not p:
+                e.append("paciente %s: ausente do índice de nomes" % p.id)
             if self.por_chegada.buscar((p.chegada, p.id)) is not p:
                 e.append("paciente %s: ausente do índice de chegada" % p.id)
             if p.situacao == "Em atendimento":

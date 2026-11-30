@@ -12,7 +12,7 @@
   <div class="logo"><img src="/assets/images/logo-sigae.svg" alt="SIGAE Saúde"><small>Gestão de atendimentos</small></div>
   <small class="t">Menu principal</small>
   <a data-t="geral" class="on">Visão geral</a>
-  <a data-t="cadastros">Novos cadastros</a>
+  <a data-t="cadastros">Pacientes</a>
   <a data-t="triagem">Triagem</a>
   <a data-t="medicos">Médicos clínicos</a>
   <a data-t="atend">Atendimentos</a>
@@ -45,8 +45,13 @@
 <section id="cadastros" hidden>
   <div class="duas">
     <div class="box"><h3>Pacientes cadastrados</h3><p>Em ordem cronológica de chegada.</p>
-      <div class="barra inline" style="margin-bottom:10px"><input id="bid" type="number" placeholder="Buscar por ID" style="width:160px">
-        <button class="sec" onclick="buscar()">Buscar</button><span id="bres"></span></div>
+      <div class="barra inline" style="gap:18px;margin-bottom:10px">
+        <div class="barra"><input id="bid" type="number" placeholder="Buscar por ID" style="width:150px" onkeydown="if(event.key==='Enter')buscar()">
+          <button class="sec" onclick="buscar()">Buscar ID</button></div>
+        <div class="barra"><input id="bnome" placeholder="Buscar por nome" style="width:200px" onkeydown="if(event.key==='Enter')buscarNome()">
+          <button class="sec" onclick="buscarNome()">Buscar nome</button></div>
+      </div>
+      <div id="bres" style="margin-bottom:10px"></div>
       <div class="scroll"><table id="tpac"></table></div></div>
     <form class="box" onsubmit="cadPac(event)"><h3>Cadastrar paciente</h3><p>Use apenas dados fictícios.</p>
       <label>Nome completo</label><input id="pn" placeholder="Ex.: Maria Souza" required>
@@ -108,7 +113,7 @@ const card = (t, v, r) => `<div class="card"><small>${t}</small><b>${v}</b><i>${
 
 const TELAS = {
   geral:["Painel","Visão geral","Resumo do atendimento em tempo real."],
-  cadastros:["Cadastros","Novos cadastros","Registre pacientes e consulte por ID ou por ordem de chegada."],
+  cadastros:["Pacientes","Pacientes","Registre pacientes e consulte por ID, por nome ou por ordem de chegada."],
   triagem:["Triagem","Triagem e fila","Classificação de risco e chamada de pacientes."],
   medicos:["Gestão médica","Médicos clínicos","Cadastro profissional e distribuição equilibrada das consultas."],
   atend:["Atendimentos","Atendimentos","Vínculos paciente–médico, conclusão, cancelamento e desfazimento de chamada."],
@@ -136,6 +141,13 @@ async function cadMed(e){ e.preventDefault();
 async function buscar(){
   try { const p = await api("GET","pacientes/" + $("#bid").value);
     $("#bres").textContent = `#${p.id} ${p.nome} — risco ${p.risco} (${p.nivel}) — ${p.situacao}`; }
+  catch(e){ $("#bres").textContent = e.message; } }
+async function buscarNome(){
+  try { const r = await api("POST","pacientes/busca-nome",{nome:$("#bnome").value});
+    $("#bres").innerHTML = r.pacientes.length
+      ? `<small>${r.pacientes.length}${r.truncado ? "+" : ""} encontrado(s)${r.truncado ? " (mostrando os primeiros 50)" : ""}</small>` +
+        "<table>" + tabela(["ID","Paciente","Risco","Situação"], r.pacientes.map(x => [x.id, esc(x.nome), x.risco + " — " + esc(x.nivel), tag(x.situacao)])) + "</table>"
+      : "Nenhum paciente encontrado."; }
   catch(e){ $("#bres").textContent = e.message; } }
 
 const reclass = x => x.situacao !== "Aguardando" ? "" :
